@@ -2,10 +2,15 @@
 # e.g. https://jobs.ashbyhq.com/swarmia -> ashby: swarmia
 greenhouse: [n26, hellofresh, celonis, wolt, contentful, adyen, datadog, elastic, mongodb,
   gitlab, canonical, typeform, sumup, trivago, catawiki, intercom, stripe, cloudflare,
-  databricks, anthropic, jetbrains, relex, isaraerospace, raisin, flix, commercetools, staffbase, wise]
+  databricks, anthropic, jetbrains, relex, isaraerospace, raisin, flix, commercetools, staffbase, wise,
+  solita, smartlyio, oura, housemarque, yousician]   # this line: Finland
 lever: [swile, pigment, veepee, sonarsource, contentsquare, palantir, finn]
 ashby: [deepl, elevenlabs, lovable, synthesia, n8n, parloa, helsing, supabase, legora,
   black-forest-labs, poolside, cohere, openai, linear, weaviate, dust, photoroom, nabla, alan,
-  pennylane, hcompany, tacto, swarmia, hoxhunt, camunda, multiverse, sereact, langdock, telli]
+  pennylane, hcompany, tacto, swarmia, hoxhunt, camunda, multiverse, sereact, langdock, telli,
+  reaktor, supercell, iceye, sievo]                  # this line: Finland
+# Teamtailor career sites, e.g. https://siili.teamtailor.com -> siili (all Finland)
+teamtailor: [siili, eficode, vismafinland, iqm, bluefors, upcloud, nightingalehealth, sensofusion, qvik,
+  columbiaroad, netum, witted, insta, patria, evermade, sitowise, knowitfinland, twodayfinland]
 # Aggregator covering many smaller European employers (number of pages to read)
 arbeitnow_pages: 5

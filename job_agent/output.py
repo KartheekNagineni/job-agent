@@ -74,8 +74,12 @@ Only add one of these if you really have used it.
 
 
 def write_report(rows: list[dict], path: Path) -> None:
-    cards = []
+    cards, previous = [], None
     for row in rows:
+        if row["match"].home != previous:
+            previous = row["match"].home
+            heading = "Preferred country" if previous else "Rest of Europe and remote"
+            cards.append(f'<tr><td colspan="3"><h2>{heading}</h2></td></tr>')
         job, match = row["job"], row["match"]
         link = escape(job.url, quote=True) if job.url.startswith(("https://", "http://")) else "#"
         badge = "<b>NEW TODAY</b><br>" if row.get("first_seen") == date.today().isoformat() else ""

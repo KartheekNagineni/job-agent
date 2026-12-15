@@ -4,9 +4,11 @@ from __future__ import annotations
 import hashlib
 import html
 import re
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 import requests
 
@@ -97,6 +99,26 @@ def ashby(board: str) -> list[Job]:
     return jobs
 
 
+def teamtailor(board: str) -> list[Job]:
+    response = requests.get(f"https://{board}.teamtailor.com/jobs.rss", timeout=60)
+    response.raise_for_status()
+    jobs = []
+    for item in ET.fromstring(response.content).iter("item"):
+        places = []
+        for place in item.iter("{https://teamtailor.com/locations}location"):
+            parts = [place.findtext(f"{{https://teamtailor.com/locations}}{key}") for key in ("city", "country")]
+            places.append(", ".join(filter(None, parts)))
+        posted = item.findtext("pubDate")
+        jobs.append(Job(
+            company=board, title=(item.findtext("title") or "").strip(), location="; ".join(places),
+            url=item.findtext("link") or "", description=clean(item.findtext("description")),
+            source=f"teamtailor:{board}",
+            posted=parsedate_to_datetime(posted).date().isoformat() if posted else "",
+            remote=item.findtext("remoteStatus") == "fully",
+        ))
+    return jobs
+
+
 def arbeitnow(page: int) -> list[Job]:
     data = get_json(f"https://www.arbeitnow.com/api/job-board-api?page={page}")
     return [
@@ -113,7 +135,8 @@ def fetch_all(config: dict) -> tuple[list[Job], set[str], list[str]]:
     """Return jobs, the sources that succeeded, and readable errors for those that did not."""
     tasks = [
         (f"{kind}:{board}", fetch, board)
-        for kind, fetch in (("greenhouse", greenhouse), ("lever", lever), ("ashby", ashby))
+        for kind, fetch in (("greenhouse", greenhouse), ("lever", lever), ("ashby", ashby),
+                            ("teamtailor", teamtailor))
         for board in config.get(kind) or []
     ]
     tasks += [("arbeitnow", arbeitnow, p) for p in range(1, (config.get("arbeitnow_pages") or 0) + 1)]
@@ -122,7 +145,7 @@ def fetch_all(config: dict) -> tuple[list[Job], set[str], list[str]]:
         name, fetch, arg = task
         try:
             return name, fetch(arg), None
-        except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+        except (requests.RequestException, KeyError, TypeError, ValueError, ET.ParseError) as error:
             return name, [], f"{name}: {type(error).__name__}: {error}"
 
     jobs, succeeded, errors = [], set(), []

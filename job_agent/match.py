@@ -8,7 +8,8 @@ from datetime import date
 from .sources import Job
 
 COUNTRIES = {
-    "Finland": "finland helsinki espoo tampere turku oulu jyväskylä vantaa",
+    "Finland": "finland helsinki espoo tampere turku oulu jyväskylä vantaa joensuu kuopio lahti "
+               "vaasa seinäjoki rovaniemi lappeenranta pori kajaani",
     "Germany": "germany deutschland berlin munich münchen hamburg cologne köln frankfurt stuttgart "
                "düsseldorf karlsruhe leipzig dresden heidelberg hannover nuremberg bonn",
     "Netherlands": "netherlands nederland amsterdam rotterdam utrecht eindhoven schiphol",
@@ -33,7 +34,7 @@ TECH = ["AWS", "Azure", "GCP", "Kubernetes", "Terraform", "React", "TypeScript",
         "C++", "C#", "Kotlin", "Scala", "Spring", "PyTorch", "TensorFlow", "Spark", "Kafka", "Airflow",
         "dbt", "Snowflake", "LangChain", "RAG", "PostgreSQL", "MongoDB", "Redis", "CI/CD", "Pega",
         "Docker", "Python", "Java", "SQL", "Linux", "FastAPI", "Django", "JavaScript"]
-FOREIGN_WORDS = r"\b(und|der|die|mit|für|wir|nous|vous|avec|pour|les|des|het|een|voor|och|att|para|nosotros|van|en|je|wij|jij|bij|ist|das|zu|du)\b"
+FOREIGN_WORDS = r"\b(und|der|die|mit|für|wir|nous|vous|avec|pour|les|des|het|een|voor|och|att|para|nosotros|van|en|je|wij|jij|bij|ist|das|zu|du|ja|sekä|että|olet|tai|sinulla|meillä|työ)\b"
 
 
 @dataclass
@@ -43,6 +44,7 @@ class Match:
     gaps: list[str] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    home: bool = False  # in the preferred country, so listed first
 
 
 def has(term: str, text: str) -> bool:
@@ -71,6 +73,17 @@ def required_years(text: str) -> int | None:
     return max(years) if years else None
 
 
+def languages_required(text: str) -> set[str]:
+    """Languages an ad seems to require, ignoring those it calls a plus."""
+    level = r"fluen\w+|native|proficien\w+|excellent|strong|business[- ]level|working|B2|C1|C2|language|speak\w*|skills|command"
+    optional = r"\b(plus|advantage|nice|bonus|asset|beneficial|benefit|not required|not necessary|no need)\b"
+    found = set()
+    for sentence in re.split(r"[.\n;!]", text):
+        if re.search(rf"\b({level})\b", sentence, re.I) and not re.search(optional, sentence, re.I):
+            found |= {name.capitalize() for name in re.findall(rf"\b({LANGUAGES})\b", sentence, re.I)}
+    return found
+
+
 def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
     """Return a Match, or a short reason why the job was filtered out."""
     today = today or date.today()
@@ -86,13 +99,15 @@ def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
     if re.search(rf"\b({SENIOR})\b", title, re.I) or (not pega and has("architect", title)):
         return "too senior"
 
+    places = eu_places(job.location)
+    home = profile["home_country"] in places
     age = None
     if job.posted:
         age = max(0, (today - date.fromisoformat(job.posted)).days)
-        if age > profile["max_age_days"]:
+        # Local employers often keep one ad open for months, so the preferred country gets a longer limit.
+        if age > (profile["home_max_age_days"] if home else profile["max_age_days"]):
             return "too old"
 
-    places = eu_places(job.location)
     remote = job.remote or re.search(r"remote|home[- ]based", job.location, re.I) is not None
     region = re.search(r"\b(europe|european|eu|emea|worldwide|anywhere|global)\b", job.location, re.I)
     unspecified = remote and not re.sub(r"(?i)remote|\W", "", job.location)
@@ -128,7 +143,8 @@ def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
         result.score += 5
         result.warnings.append("experience level not stated")
 
-    if profile["home_country"] in places:
+    if home:
+        result.home = True
         result.score += 10
         result.reasons.append(f"in {profile['home_country']}")
     elif remote:
@@ -147,12 +163,10 @@ def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
         result.reasons.append(f"posted {age} days ago")
 
     spoken = {name.lower() for name in profile["languages"]}
-    level = r"fluent|fluency|native|proficien\w+|business[- ]level|B2|C1|C2"
-    needed = {
-        (a or b).capitalize()
-        for a, b in re.findall(
-            rf"(?:{level})[^.\n]{{0,40}}\b({LANGUAGES})\b|\b({LANGUAGES})\b[^.\n]{{0,25}}(?:{level})", text, re.I)
-    }
+    if age is not None and age > profile["max_age_days"]:
+        result.score -= 5
+        result.warnings.append(f"posted {age} days ago, so check it is still open")
+    needed = languages_required(text)
     needed |= {name.capitalize() for name in re.findall(rf"\b({LANGUAGES})\b", title, re.I)}
     for language in sorted(needed):
         if language.lower() not in spoken:
@@ -160,6 +174,9 @@ def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
             result.warnings.append(f"may require {language}")
     if re.search(r"currently enrolled|enrolled (?:student|at|in)", text, re.I):
         result.reasons.append("open to enrolled students")
+    if has("freelance", title) or has("freelancer", title):
+        result.score -= 20
+        result.warnings.append("freelance contract, which needs the right to be self-employed")
     if re.search(r"\bph\.?d\b", title, re.I):
         result.score -= 20
         result.warnings.append("aimed at PhD candidates")

@@ -33,7 +33,7 @@ def search(store: Store, profile: dict) -> int:
         match = evaluate(job, profile)
         if isinstance(match, str):
             rejected[match] += 1
-        elif match.score < profile["min_score"]:
+        elif match.score < profile["home_min_score" if match.home else "min_score"]:
             rejected["low score"] += 1
         elif job.id not in best or match.score > best[job.id][1].score:
             best[job.id] = (job, match)
@@ -90,8 +90,12 @@ def apply_to(store: Store, profile: dict, job_id: str, preview: bool) -> None:
 
 
 def show(rows: list[dict]) -> None:
+    previous = None
     for row in rows:
-        job = row["job"]
+        job, home = row["job"], row["match"].home
+        if home != previous:
+            print("\nPREFERRED COUNTRY" if home else "\nREST OF EUROPE AND REMOTE")
+            previous = home
         print(f"{row['id']}  {row['score']:>3}  {row['status']:<9}  {job.title} | {job.company} | {job.location[:60]}")
 
 

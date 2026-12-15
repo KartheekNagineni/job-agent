@@ -7,10 +7,12 @@ contact: {first_name: Your, last_name: Name, email: you@example.com, phone: "+35
 extra_fields: {Most Recent Employer: Example Ltd}             # exact question: answer
 links: {GitHub: "https://github.com/your-name"}
 years_experience: 1
-home_country: Finland
+home_country: Finland      # jobs here are always listed first
 languages: [English]
 max_age_days: 45
 min_score: 45
+home_max_age_days: 450
+home_min_score: 35
 roles: {python: 30, software engineer: 25, backend: 22}     # title phrase: preference, max 30
 entry_roles: {software: 20, data: 16}       # accepted only in junior, graduate or intern titles
 skills: [Python, SQL, REST, Docker]

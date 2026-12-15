@@ -2,7 +2,8 @@ from datetime import date
 
 import pytest
 
-from job_agent.match import Match, evaluate, has, required_years
+from job_agent import sources
+from job_agent.match import Match, evaluate, has, languages_required, required_years
 from job_agent.output import cover_letter, write_draft, write_report
 from job_agent.sources import Job, clean, iso_date
 from job_agent.store import Store
@@ -10,7 +11,7 @@ from job_agent.store import Store
 TODAY = date(2026, 12, 15)
 PROFILE = {
     "name": "Test Person", "location": "Helsinki, Finland", "headline": "Developer", "links": {},
-    "years_experience": 1, "home_country": "Finland", "languages": ["English"], "max_age_days": 45,
+    "min_score": 45, "home_min_score": 35, "home_max_age_days": 450, "years_experience": 1, "home_country": "Finland", "languages": ["English"], "max_age_days": 45,
     "roles": {"software engineer": 22, "pega": 30}, "entry_roles": {"ai": 26},
     "skills": ["Python", "Java"], "answers": {"Right to work": "CHECK"},
     "evidence": [{"label": "API", "skills": ["Python"], "text": "I built a Python API."}],
@@ -39,9 +40,15 @@ def test_filters(kwargs, reason):
 
 
 def test_old_posting_is_filtered():
-    old = job()
+    old = job(location="Berlin")
     old.posted = "2026-09-01"
     assert evaluate(old, PROFILE, TODAY) == "too old"
+
+
+def test_old_posting_in_preferred_country_is_kept_with_a_warning():
+    old = job()
+    old.posted = "2026-09-01"
+    assert any("still open" in warning for warning in evaluate(old, PROFILE, TODAY).warnings)
 
 
 def test_entry_titles_accept_broader_roles():
@@ -70,6 +77,39 @@ def test_terms_match_whole_words():
     assert not has("Java", "JavaScript")
     assert not has("Go", "go to market")
     assert has("C++", "modern C++ code")
+
+
+@pytest.mark.parametrize("text, languages", [
+    ("Fluent Finnish and English", {"Finnish"}), ("Finnish language skills", {"Finnish"}),
+    ("Finnish skills are a plus", set()), ("We serve Finnish customers", set()),
+])
+def test_languages_required(text, languages):
+    assert languages_required(text) == languages
+
+
+def test_preferred_country_is_listed_first():
+    store, abroad, home = Store(":memory:"), job("Pega Developer", "Berlin"), job()
+    store.save(abroad, Match(90))
+    store.save(home, evaluate(home, PROFILE, TODAY))
+    assert [r["id"] for r in store.rows()] == [home.id, abroad.id]
+
+
+def test_teamtailor_feed(monkeypatch):
+    feed = b"""<rss xmlns:tt="https://teamtailor.com/locations"><channel><item><title>AI Engineer</title>
+    <description>&lt;p&gt;Python&lt;/p&gt;</description><pubDate>Mon, 07 Dec 2026 16:41:23 +0200</pubDate>
+    <link>https://x.teamtailor.com/jobs/1</link><remoteStatus>hybrid</remoteStatus><tt:locations><tt:location>
+    <tt:city>Helsinki</tt:city><tt:country>Finland</tt:country></tt:location></tt:locations></item></channel></rss>"""
+
+    class Response:
+        content = feed
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(sources.requests, "get", lambda *args, **kwargs: Response())
+    [found] = sources.teamtailor("x")
+    assert (found.title, found.location, found.description, found.posted, found.remote) == (
+        "AI Engineer", "Helsinki, Finland", "Python", "2026-12-07", False)
 
 
 def test_source_helpers():

@@ -45,7 +45,8 @@ class Store:
     def rows(self, status: str | None = None) -> list[dict]:
         where, args = ("status=?", (status,)) if status else ("(open=1 OR status NOT IN ('new','drafted'))", ())
         query = f"SELECT * FROM jobs WHERE {where} ORDER BY score DESC, id"
-        return [self._load(r) for r in self.db.execute(query, args)]
+        rows = [self._load(r) for r in self.db.execute(query, args)]
+        return sorted(rows, key=lambda row: not row["match"].home)  # stable: score order is kept in each group
 
     def get(self, job_id: str) -> dict:
         row = self.db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
