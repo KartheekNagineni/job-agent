@@ -69,7 +69,9 @@ def choose(store: Store, limit: int = 20) -> str | None:
     rows = [row for row in store.rows() if row["status"] in ("new", "drafted")][:limit]
     for number, row in enumerate(rows, 1):
         print(f"{number:>3}. {row['job'].title} | {row['job'].company} | {row['job'].location[:45]}")
-    answer = input("\nType the number of the job, or its ID from the job list: ").strip()
+    answer = input("\nSTEP 1 of 3: Type the number of the job and press Enter: ").strip()
+    if not answer:
+        print("No job chosen, so nothing was opened.")
     if answer.isdigit() and 1 <= int(answer) <= len(rows):
         return rows[int(answer) - 1]["id"]
     return answer or None
@@ -92,8 +94,8 @@ def apply_to(store: Store, profile: dict, job_id: str, preview: bool) -> None:
     letter = write_draft(row["job"], row["match"], profile, ROOT / "output" / "drafts") / "cover-letter.txt"
     text = letter.read_text(encoding="utf-8")
     if PLACEHOLDER in text and not preview:
-        print(f"\nYour cover letter needs your own reason for applying to {row['job'].company}.")
-        reason = input("Type one or two sentences, or press Enter to leave the letter out: ").strip()
+        print(f"\nSTEP 2 of 3: Why do you want to work at {row['job'].company}? This goes in your cover letter.")
+        reason = input("Type one or two sentences and press Enter (or just press Enter to leave the letter out): ").strip()
         if reason:
             text = re.sub(re.escape(PLACEHOLDER) + r"[^\]]*\]", lambda _: reason, text)
             letter.write_text(text, encoding="utf-8")

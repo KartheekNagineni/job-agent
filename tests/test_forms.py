@@ -72,6 +72,15 @@ def test_teamtailor_style_labels_and_letter_text(setup):
     assert result.todo == ["Where are you based?"]
 
 
+def test_filling_again_does_not_upload_again(setup):
+    page, profile, letter = setup
+    uploaded = set()
+    fill(page, profile, letter, uploaded=uploaded)
+    page.set_content(FORM)  # like a site that clears the field after an upload
+    fill(page, profile, letter, uploaded=uploaded)
+    assert files(page, "#resume") == files(page, "#cover_letter") == 0
+
+
 def test_preview_enters_nothing(setup):
     page, profile, letter = setup
     assert fill(page, profile, letter, preview=True).filled

@@ -77,8 +77,13 @@ def form_frames(page: Page) -> list[Frame]:
     return [page.main_frame] + [f for f in page.frames if f != page.main_frame and known(f.url)]
 
 
-def fill(page: Page, profile: dict, letter: Path | None = None, preview: bool = False) -> Result:
-    """Fill empty routine fields and list the rest. With preview=True nothing is entered."""
+def fill(page: Page, profile: dict, letter: Path | None = None, preview: bool = False,
+         uploaded: set[str] | None = None) -> Result:
+    """Fill empty routine fields and list the rest. With preview=True nothing is entered.
+
+    `uploaded` remembers attached files between calls, because many sites clear the field after an upload.
+    """
+    uploaded = set() if uploaded is None else uploaded
     result, resume_used = Result(), False
     frames = form_frames(page)
     result.own_words = any(re.search(OWN_WORDS, f.locator("body").inner_text(), re.I) for f in frames)
@@ -105,9 +110,13 @@ def fill(page: Page, profile: dict, letter: Path | None = None, preview: bool = 
                     path, name = usable_letter, "Cover letter"
                 elif re.search(r"resume|résumé|\bcv\b", about) and not resume_used:
                     path, name = resume, "Resume"
-                if path and path.exists():
+                if name in uploaded:
+                    resume_used = resume_used or name == "Resume"
+                    remember(result.todo, f"{name}: already uploaded, check that it is still listed on the form")
+                elif path and path.exists():
                     if not preview:
                         element.set_input_files(str(path))
+                        uploaded.add(name)
                     resume_used = resume_used or name == "Resume"
                     remember(result.filled, f"{name}: {path.name}")
                 elif info["required"] or name in ("Resume", "Cover letter"):
@@ -148,7 +157,7 @@ def launch(playwright: Playwright, headless: bool = False):
 def describe(result: Result, preview: bool) -> None:
     print("\nWould fill:" if preview else "\nFilled:")
     print("\n".join(f"  + {item}" for item in result.filled) or "  nothing on this page")
-    print("\nLeft for you:")
+    print("\nLeft for you (answer these in the browser):")
     print("\n".join(f"  - {item[:140]}" for item in result.todo) or "  nothing found, but check the whole form")
     if result.own_words:
         print("\nWARNING: this page mentions AI use or 'own words'. Read its rules and write your answers "
@@ -161,6 +170,9 @@ def assist(url: str, profile: dict, letter: Path | None, preview: bool = False) 
 
     if urlsplit(url).scheme != "https":
         raise RuntimeError("Only secure https:// application pages are supported.")
+    if not preview:
+        print("\nSTEP 3 of 3: Opening a new Edge or Chrome window. This can take up to a minute...")
+    uploaded: set[str] = set()
     with sync_playwright() as playwright:
         browser = launch(playwright, headless=preview)
         context = browser.new_context(no_viewport=True) if not preview else browser.new_context()
@@ -171,8 +183,13 @@ def assist(url: str, profile: dict, letter: Path | None, preview: bool = False) 
             if preview:
                 describe(fill(page, profile, letter, preview=True), True)
                 return False
-            print("\nFilling a page shares your details with that site, even before you submit.\n"
-                  "You answer the remaining questions, check everything and press Submit yourself.")
+            page.bring_to_front()
+            print("\nThe window is open. If you cannot see it, look for the Edge or Chrome icon on the taskbar.\n"
+                  "  1. Type fill here. This shares your details with the site, even before you submit.\n"
+                  "  2. Answer the remaining questions IN THE BROWSER WINDOW, not here.\n"
+                  "  3. Check everything and press Submit in the browser.\n"
+                  "  4. Come back and type submitted.\n"
+                  "Keep this black window open until you have finished.")
             while True:
                 page.wait_for_timeout(200)  # notice tabs opened meanwhile
                 if not context.pages:
@@ -184,12 +201,15 @@ def assist(url: str, profile: dict, letter: Path | None, preview: bool = False) 
                     return True
                 if answer == "quit":
                     return False
-                if answer == "fill":
+                if answer != "fill":
+                    print("Nothing was entered. Only fill, submitted and quit work here. "
+                          "Answer the form's questions in the browser window.")
+                else:
                     page.wait_for_timeout(200)
                     current = urlsplit(page.url) if not page.is_closed() else None
                     if current is None or (current.scheme, current.hostname) != ("https", site.hostname):
                         print("The page changed or is not secure. Check the site name and try again.")
                         continue
-                    describe(fill(page, profile, letter), False)
+                    describe(fill(page, profile, letter, uploaded=uploaded), False)
         finally:
             browser.close()
