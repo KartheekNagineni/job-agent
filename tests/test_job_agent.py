@@ -98,6 +98,13 @@ def test_draft_uses_only_profile_facts_and_keeps_edits(tmp_path):
     assert (folder / "cover-letter.txt").read_text(encoding="utf-8") == "edited"
 
 
+def test_report_marks_todays_jobs(tmp_path):
+    for seen, marked in ((date.today().isoformat(), True), ("2020-01-01", False)):
+        row = {"id": "1", "job": job(), "match": Match(1), "status": "new", "first_seen": seen}
+        write_report([row], tmp_path / "r.html")
+        assert ("NEW TODAY" in (tmp_path / "r.html").read_text(encoding="utf-8")) is marked
+
+
 def test_report_escapes_untrusted_text(tmp_path):
     bad = job("<script>alert(1)</script>")
     bad.url = "javascript:alert(1)"

@@ -1,10 +1,12 @@
-"""Command line: python -m job_agent {search,list,draft,apply,status,add}"""
+"""Command line: python -m job_agent {search,daily,list,draft,apply,status,add}"""
 from __future__ import annotations
 
 import argparse
+import os
 import sys
+import traceback
 from collections import Counter
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import yaml
@@ -24,7 +26,7 @@ def load(name: str) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
-def search(store: Store, profile: dict) -> None:
+def search(store: Store, profile: dict) -> int:
     jobs, succeeded, errors = fetch_all(load("companies.yaml"))
     best, rejected = {}, Counter()
     for job in jobs:
@@ -41,6 +43,24 @@ def search(store: Store, profile: dict) -> None:
     print("Filtered out: " + ", ".join(f"{n} {why}" for why, n in rejected.most_common()))
     for error in errors:
         print(f"Could not check {error}", file=sys.stderr)
+    return new
+
+
+def daily(store: Store, profile: dict) -> None:
+    """Unattended search: log the outcome and open the list only when something is new."""
+    report = ROOT / "output" / "jobs.html"
+    new = search(store, profile)
+    write_report(store.rows(), report)
+    if new and hasattr(os, "startfile"):
+        os.startfile(report)
+
+
+def log_output() -> None:
+    """A scheduled run has no window, so send messages and errors to a log file."""
+    path = ROOT / "data" / "daily.log"
+    path.parent.mkdir(exist_ok=True)
+    sys.stdout = sys.stderr = path.open("w", encoding="utf-8", buffering=1)
+    print(f"Started {datetime.now():%Y-%m-%d %H:%M}")
 
 
 def apply_to(store: Store, profile: dict, job_id: str, preview: bool) -> None:
@@ -76,10 +96,14 @@ def show(rows: list[dict]) -> None:
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    if sys.argv[1:2] == ["daily"]:
+        log_output()
+    else:
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="job_agent", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("search", help="check all job boards and update the list")
+    commands.add_parser("daily", help="scheduled search: writes data/daily.log, opens the list if jobs are new")
     listing = commands.add_parser("list", help="show saved jobs")
     listing.add_argument("--status", choices=STATUSES)
     commands.add_parser("draft", help="prepare an application").add_argument("id")
@@ -99,6 +123,8 @@ def main() -> None:
     try:
         if args.command == "search":
             search(store, profile)
+        elif args.command == "daily":
+            daily(store, profile)
         elif args.command == "list":
             show(store.rows(args.status))
         elif args.command == "draft":
@@ -124,4 +150,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        traceback.print_exc()
+        sys.exit(1)

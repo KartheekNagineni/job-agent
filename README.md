@@ -40,6 +40,15 @@ python -m job_agent add --company X --title Y --location Helsinki --url URL --de
 
 `add` scores a job found elsewhere, such as on LinkedIn. The agent does not log in to or scrape LinkedIn.
 
+### Search every day (Windows)
+
+```
+powershell -ExecutionPolicy Bypass -File schedule_daily.ps1 -At 09:00
+```
+
+This adds a Windows scheduled task called "Job Agent Daily Search". It opens the job list when there are new
+matches and writes `data/daily.log`. Run the script with `-Remove` to delete the task.
+
 ### What the form filler leaves to you
 
 Work permission, salary, dates, consent boxes, demographic questions, dropdown lists and CAPTCHAs are never

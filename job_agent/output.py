@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from html import escape
 from pathlib import Path
 
@@ -77,10 +78,11 @@ def write_report(rows: list[dict], path: Path) -> None:
     for row in rows:
         job, match = row["job"], row["match"]
         link = escape(job.url, quote=True) if job.url.startswith(("https://", "http://")) else "#"
+        badge = "<b>NEW TODAY</b><br>" if row.get("first_seen") == date.today().isoformat() else ""
         cards.append(f"""<tr><td class="score">{match.score}</td><td><a href="{link}" target="_blank" rel="noopener">{escape(job.title)}</a>
 <div>{escape(job.company)} · {escape(job.location or 'Remote')} · {escape(job.posted or 'date unknown')}</div>
 <div class="ok">{escape('; '.join(match.reasons))}</div><div class="warn">{escape('; '.join(match.warnings))}</div>
-<div>Skills: {escape(', '.join(match.skills) or 'none found')}</div></td><td>{escape(row['status'])}<br><code>{row['id']}</code></td></tr>""")
+<div>Skills: {escape(', '.join(match.skills) or 'none found')}</div></td><td>{badge}{escape(row['status'])}<br><code>{row['id']}</code></td></tr>""")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Job matches</title><style>body{{font:15px/1.5 system-ui;max-width:960px;margin:2rem auto;padding:0 1rem;color:#1d2733}}
