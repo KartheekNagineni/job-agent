@@ -39,7 +39,8 @@ Kind regards,
 
 
 def write_draft(job: Job, match: Match, profile: dict, root: Path) -> Path:
-    slug = re.sub(r"[^a-z0-9]+", "-", f"{job.company} {job.title}".lower()).strip("-")[:60]
+    # Short folder names stay below the Windows 260-character path limit.
+    slug = re.sub(r"[^a-z0-9]+", "-", job.company.lower())[:20].strip("-") or "job"
     folder = root / f"{slug}-{job.id}"
     folder.mkdir(parents=True, exist_ok=True)
     letter = folder / "cover-letter.txt"
