@@ -1,4 +1,4 @@
-"""Command line: python -m job_agent {search,list,draft,status,add}"""
+"""Command line: python -m job_agent {search,list,draft,apply,status,add}"""
 from __future__ import annotations
 
 import argparse
@@ -43,6 +43,32 @@ def search(store: Store, profile: dict) -> None:
         print(f"Could not check {error}", file=sys.stderr)
 
 
+def apply_to(store: Store, profile: dict, job_id: str, preview: bool) -> None:
+    from .forms import PLACEHOLDER, BrowserError, assist  # only this command needs a browser
+
+    row = store.get(job_id)
+    contact = profile.get("contact") or {}
+    missing = [f"contact: {name}" for name in ("first_name", "last_name", "email", "phone") if not contact.get(name)]
+    if not profile.get("resume") or not Path(profile["resume"]).is_file():
+        missing.append("resume (path to your PDF)")
+    if missing:
+        print("Missing in profile.yaml: " + ", ".join(missing))
+        if not preview:
+            sys.exit("Fill these in first.")
+    if row["status"] not in ("new", "drafted") and not preview:
+        sys.exit(f"This job is already marked {row['status']}.")
+    letter = write_draft(row["job"], row["match"], profile, ROOT / "output" / "drafts") / "cover-letter.txt"
+    if PLACEHOLDER in letter.read_text(encoding="utf-8"):
+        print(f"The cover letter will not be attached until you replace the [ADD: ...] part in {letter}")
+    try:
+        submitted = assist(row["job"].url, profile, letter, preview)
+    except (BrowserError, RuntimeError) as error:
+        sys.exit(f"The form could not be used: {error}")
+    if submitted:
+        store.set_status(job_id, "applied")
+        print("Marked as applied.")
+
+
 def show(rows: list[dict]) -> None:
     for row in rows:
         job = row["job"]
@@ -57,6 +83,9 @@ def main() -> None:
     listing = commands.add_parser("list", help="show saved jobs")
     listing.add_argument("--status", choices=STATUSES)
     commands.add_parser("draft", help="prepare an application").add_argument("id")
+    apply = commands.add_parser("apply", help="open the form and fill in routine fields; you submit it")
+    apply.add_argument("id")
+    apply.add_argument("--preview", action="store_true", help="show what would be filled, entering nothing")
     status = commands.add_parser("status", help="record what happened with a job")
     status.add_argument("id")
     status.add_argument("value", choices=STATUSES)
@@ -77,6 +106,8 @@ def main() -> None:
             print(f"Draft saved in {write_draft(row['job'], row['match'], profile, ROOT / 'output' / 'drafts')}")
             if row["status"] == "new":
                 store.set_status(args.id, "drafted")
+        elif args.command == "apply":
+            apply_to(store, profile, args.id, args.preview)
         elif args.command == "status":
             store.set_status(args.id, args.value)
         elif args.command == "add":

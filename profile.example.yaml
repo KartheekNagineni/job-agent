@@ -2,6 +2,9 @@
 name: Your Name
 location: City, Country
 headline: Junior Software Developer
+resume: C:/path/to/resume.pdf
+contact: {first_name: Your, last_name: Name, email: you@example.com, phone: "+358 40 0000000"}
+extra_fields: {Most Recent Employer: Example Ltd}             # exact question: answer
 links: {GitHub: "https://github.com/your-name"}
 years_experience: 1
 home_country: Finland

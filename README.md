@@ -11,7 +11,9 @@ application drafts. It never submits an application: a person reviews and sends 
 3. **Rank**: scores the rest from 0 to 100 on role, skills, experience level, location and age. Every
    score comes with its reasons and warnings.
 4. **Prepare**: writes a cover letter draft and a checklist, using only facts listed in the profile.
-5. **Track**: stores jobs and application status in SQLite, merging duplicates and hiding closed jobs.
+5. **Fill**: opens the application form in a visible browser, fills in routine fields and lists the rest.
+   It contains no submit step.
+6. **Track**: stores jobs and application status in SQLite, merging duplicates and hiding closed jobs.
 
 Matching uses explicit rules rather than an LLM, so results are free, repeatable and easy to test.
 
@@ -30,11 +32,19 @@ Edit `profile.yaml` with your details and `companies.yaml` with the job boards t
 python -m job_agent search                 # check all boards
 python -m job_agent list                   # show matches (also in output/jobs.html)
 python -m job_agent draft JOB_ID           # prepare an application
+python -m job_agent apply JOB_ID --preview  # show what would be filled, entering nothing
+python -m job_agent apply JOB_ID           # fill in the form, then review and submit it yourself
 python -m job_agent status JOB_ID applied  # record progress
 python -m job_agent add --company X --title Y --location Helsinki --url URL --description job.txt
 ```
 
 `add` scores a job found elsewhere, such as on LinkedIn. The agent does not log in to or scrape LinkedIn.
+
+### What the form filler leaves to you
+
+Work permission, salary, dates, consent boxes, demographic questions, dropdown lists and CAPTCHAs are never
+answered automatically. A cover letter is attached only once its placeholder has been replaced, and never when
+the page has rules about AI use or writing in your own words.
 
 ## Tests
 
@@ -49,5 +59,7 @@ python -m pytest
 ## Limits
 
 - Only the boards in `companies.yaml` are covered, plus recent Arbeitnow postings.
+- Greenhouse, Lever and Ashby forms open directly. On other sites, go to the form first, then type `fill`.
+- Filling a form can share data with the site before you submit, for example when a resume is attached.
 - Matching is keyword based, so read the ad before applying.
 - Work permission is not checked, because it depends on the country and permit type.
