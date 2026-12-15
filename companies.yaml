@@ -1,0 +1,11 @@
+# Public job boards to check. The value is the name in the board's URL,
+# e.g. https://jobs.ashbyhq.com/swarmia -> ashby: swarmia
+greenhouse: [n26, hellofresh, celonis, wolt, contentful, adyen, datadog, elastic, mongodb,
+  gitlab, canonical, typeform, sumup, trivago, catawiki, intercom, stripe, cloudflare,
+  databricks, anthropic, jetbrains, relex, isaraerospace, raisin, flix, commercetools, staffbase, wise]
+lever: [swile, pigment, veepee, sonarsource, contentsquare, palantir, finn]
+ashby: [deepl, elevenlabs, lovable, synthesia, n8n, parloa, helsing, supabase, legora,
+  black-forest-labs, poolside, cohere, openai, linear, weaviate, dust, photoroom, nabla, alan,
+  pennylane, hcompany, tacto, swarmia, hoxhunt, camunda, multiverse, sereact, langdock, telli]
+# Aggregator covering many smaller European employers (number of pages to read)
+arbeitnow_pages: 5

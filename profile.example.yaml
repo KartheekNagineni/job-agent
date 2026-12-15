@@ -1,0 +1,20 @@
+# Copy to profile.yaml (ignored by Git) and fill in your own details.
+name: Your Name
+location: City, Country
+headline: Junior Software Developer
+links: {GitHub: "https://github.com/your-name"}
+years_experience: 1
+home_country: Finland
+languages: [English]
+max_age_days: 45
+min_score: 45
+roles: {python: 30, software engineer: 25, backend: 22}     # title phrase: preference, max 30
+entry_roles: {software: 20, data: 16}       # accepted only in junior, graduate or intern titles
+skills: [Python, SQL, REST, Docker]
+evidence:          # the only claims a cover letter may make
+  - label: Example project
+    skills: [Python, REST]
+    text: I built a Python REST service that does something useful.
+answers:
+  Years of professional experience: "1"
+  Right to work in the job's country: "CHECK"

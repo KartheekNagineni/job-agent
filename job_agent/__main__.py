@@ -1,0 +1,96 @@
+"""Command line: python -m job_agent {search,list,draft,status,add}"""
+from __future__ import annotations
+
+import argparse
+import sys
+from collections import Counter
+from datetime import date
+from pathlib import Path
+
+import yaml
+
+from .match import evaluate
+from .output import write_draft, write_report
+from .sources import Job, fetch_all
+from .store import STATUSES, Store
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load(name: str) -> dict:
+    path = ROOT / name
+    if not path.exists():
+        sys.exit(f"{name} is missing. Copy profile.example.yaml to profile.yaml and fill it in.")
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def search(store: Store, profile: dict) -> None:
+    jobs, succeeded, errors = fetch_all(load("companies.yaml"))
+    best, rejected = {}, Counter()
+    for job in jobs:
+        match = evaluate(job, profile)
+        if isinstance(match, str):
+            rejected[match] += 1
+        elif match.score < profile["min_score"]:
+            rejected["low score"] += 1
+        elif job.id not in best or match.score > best[job.id][1].score:
+            best[job.id] = (job, match)
+    new = sum(store.save(job, match) for job, match in best.values())
+    store.close_missing(succeeded, set(best))
+    print(f"Checked {len(jobs)} postings: {len(best)} matches, {new} new.")
+    print("Filtered out: " + ", ".join(f"{n} {why}" for why, n in rejected.most_common()))
+    for error in errors:
+        print(f"Could not check {error}", file=sys.stderr)
+
+
+def show(rows: list[dict]) -> None:
+    for row in rows:
+        job = row["job"]
+        print(f"{row['id']}  {row['score']:>3}  {row['status']:<9}  {job.title} | {job.company} | {job.location[:60]}")
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(prog="job_agent", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("search", help="check all job boards and update the list")
+    listing = commands.add_parser("list", help="show saved jobs")
+    listing.add_argument("--status", choices=STATUSES)
+    commands.add_parser("draft", help="prepare an application").add_argument("id")
+    status = commands.add_parser("status", help="record what happened with a job")
+    status.add_argument("id")
+    status.add_argument("value", choices=STATUSES)
+    add = commands.add_parser("add", help="add a job by hand, e.g. one found on LinkedIn")
+    for option in ("company", "title", "location", "url"):
+        add.add_argument(f"--{option}", required=True)
+    add.add_argument("--description", required=True, type=Path, help="text file with the job description")
+    args = parser.parse_args()
+
+    profile, store = load("profile.yaml"), Store(ROOT / "data" / "jobs.db")
+    try:
+        if args.command == "search":
+            search(store, profile)
+        elif args.command == "list":
+            show(store.rows(args.status))
+        elif args.command == "draft":
+            row = store.get(args.id)
+            print(f"Draft saved in {write_draft(row['job'], row['match'], profile, ROOT / 'output' / 'drafts')}")
+            if row["status"] == "new":
+                store.set_status(args.id, "drafted")
+        elif args.command == "status":
+            store.set_status(args.id, args.value)
+        elif args.command == "add":
+            job = Job(args.company, args.title, args.location, args.url,
+                      args.description.read_text(encoding="utf-8"), "manual", date.today().isoformat())
+            match = evaluate(job, profile)
+            if isinstance(match, str):
+                sys.exit(f"Not added: {match}")
+            store.save(job, match)
+            print(f"Added {job.id} with score {match.score}")
+    except KeyError as error:
+        sys.exit(str(error.args[0]))
+    write_report(store.rows(), ROOT / "output" / "jobs.html")
+
+
+if __name__ == "__main__":
+    main()

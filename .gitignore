@@ -1,0 +1,11 @@
+# Private: never publish personal details or application history
+/profile.yaml
+/data/
+/output/
+*.pdf
+.env
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
