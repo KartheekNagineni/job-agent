@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 import traceback
 from collections import Counter
@@ -63,6 +64,17 @@ def log_output() -> None:
     print(f"Started {datetime.now():%Y-%m-%d %H:%M}")
 
 
+def choose(store: Store, limit: int = 20) -> str | None:
+    """Let the person pick a job by number, best matches first."""
+    rows = [row for row in store.rows() if row["status"] in ("new", "drafted")][:limit]
+    for number, row in enumerate(rows, 1):
+        print(f"{number:>3}. {row['job'].title} | {row['job'].company} | {row['job'].location[:45]}")
+    answer = input("\nType the number of the job, or its ID from the job list: ").strip()
+    if answer.isdigit() and 1 <= int(answer) <= len(rows):
+        return rows[int(answer) - 1]["id"]
+    return answer or None
+
+
 def apply_to(store: Store, profile: dict, job_id: str, preview: bool) -> None:
     from .forms import PLACEHOLDER, BrowserError, assist  # only this command needs a browser
 
@@ -78,7 +90,15 @@ def apply_to(store: Store, profile: dict, job_id: str, preview: bool) -> None:
     if row["status"] not in ("new", "drafted") and not preview:
         sys.exit(f"This job is already marked {row['status']}.")
     letter = write_draft(row["job"], row["match"], profile, ROOT / "output" / "drafts") / "cover-letter.txt"
-    if PLACEHOLDER in letter.read_text(encoding="utf-8"):
+    text = letter.read_text(encoding="utf-8")
+    if PLACEHOLDER in text and not preview:
+        print(f"\nYour cover letter needs your own reason for applying to {row['job'].company}.")
+        reason = input("Type one or two sentences, or press Enter to leave the letter out: ").strip()
+        if reason:
+            text = re.sub(re.escape(PLACEHOLDER) + r"[^\]]*\]", lambda _: reason, text)
+            letter.write_text(text, encoding="utf-8")
+            print(f"Saved in {letter}")
+    if PLACEHOLDER in text:
         print(f"The cover letter will not be attached until you replace the [ADD: ...] part in {letter}")
     try:
         submitted = assist(row["job"].url, profile, letter, preview)
@@ -112,7 +132,7 @@ def main() -> None:
     listing.add_argument("--status", choices=STATUSES)
     commands.add_parser("draft", help="prepare an application").add_argument("id")
     apply = commands.add_parser("apply", help="open the form and fill in routine fields; you submit it")
-    apply.add_argument("id")
+    apply.add_argument("id", nargs="?", help="leave out to choose from a list")
     apply.add_argument("--preview", action="store_true", help="show what would be filled, entering nothing")
     status = commands.add_parser("status", help="record what happened with a job")
     status.add_argument("id")
@@ -137,7 +157,9 @@ def main() -> None:
             if row["status"] == "new":
                 store.set_status(args.id, "drafted")
         elif args.command == "apply":
-            apply_to(store, profile, args.id, args.preview)
+            job_id = args.id or choose(store)
+            if job_id:
+                apply_to(store, profile, job_id, args.preview)
         elif args.command == "status":
             store.set_status(args.id, args.value)
         elif args.command == "add":

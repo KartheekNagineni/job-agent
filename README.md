@@ -24,6 +24,8 @@ pip install -r requirements.txt
 copy profile.example.yaml profile.yaml
 ```
 
+On Windows you can then double-click `Apply for a job.bat` to pick a job and fill in its form.
+
 Edit `profile.yaml` with your details and `companies.yaml` with the job boards to check.
 
 ## Use
@@ -68,7 +70,7 @@ python -m pytest
 ## Limits
 
 - Only the boards in `companies.yaml` are covered, plus recent Arbeitnow postings.
-- Greenhouse, Lever and Ashby forms open directly. On other sites, go to the form first, then type `fill`.
+- Greenhouse, Lever, Ashby and Teamtailor forms open directly. On other sites, go to the form first, then type `fill`.
 - Filling a form can share data with the site before you submit, for example when a resume is attached.
 - Matching is keyword based, so read the ad before applying.
 - Work permission is not checked, because it depends on the country and permit type.

@@ -1,7 +1,9 @@
+import re
+
 import pytest
 from playwright.sync_api import sync_playwright
 
-from job_agent.forms import answer_for, fill, form_url, launch
+from job_agent.forms import OWN_WORDS, answer_for, fill, form_url, launch
 
 PROFILE = {
     "contact": {"first_name": "Test", "last_name": "Person", "email": "t@example.com", "phone": "+358 1"},
@@ -60,6 +62,16 @@ def test_fills_routine_fields_and_never_submits(setup):
     assert {"Salary Expectation", "I accept the privacy notice", "Country"} <= set(result.todo)
 
 
+def test_teamtailor_style_labels_and_letter_text(setup):
+    page, profile, letter = setup
+    page.set_content("""<label for=a>First name*<br>Required</label><input id=a>
+        <label for=b>Cover letter</label><textarea id=b></textarea>
+        <label for=c>Where are you based?*<br>Required</label><textarea id=c></textarea>""")
+    result = fill(page, profile, letter)
+    assert page.input_value("#a") == "Test" and page.input_value("#b") == "Dear team"
+    assert result.todo == ["Where are you based?"]
+
+
 def test_preview_enters_nothing(setup):
     page, profile, letter = setup
     assert fill(page, profile, letter, preview=True).filled
@@ -92,4 +104,14 @@ def test_answer_for(label, expected):
 def test_form_url():
     assert form_url("https://jobs.ashbyhq.com/a/1") == "https://jobs.ashbyhq.com/a/1/application"
     assert form_url("https://jobs.lever.co/a/1?x=2") == "https://jobs.lever.co/a/1/apply"
+    assert form_url("https://x.teamtailor.com/jobs/1-dev") == "https://x.teamtailor.com/jobs/1-dev/applications/new"
     assert form_url("https://example.com/job?id=1") == "https://example.com/job?id=1"
+
+
+@pytest.mark.parametrize("text, rule", [
+    ("I agree to use only my own words", True), ("Please do not use ChatGPT", True),
+    ("Write this without the help of AI tools", True),
+    ("If you do not wish AI to be used in the evaluation of your application, contact us", False),
+])
+def test_own_words_detection(text, rule):
+    assert bool(re.search(OWN_WORDS, text, re.I)) is rule

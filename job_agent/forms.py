@@ -10,7 +10,8 @@ from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import Frame, Page, Playwright
 
 FORM_HOSTS = ("greenhouse.io", "lever.co", "ashbyhq.com")  # forms other sites commonly embed
-OWN_WORDS = r"own words|AI[- ]generated|(?:do not|don't|without|refrain from)[^.\n]{0,40}\b(?:AI|ChatGPT|LLMs?)\b"
+OWN_WORDS = (r"own words|AI[- ]generated|(?:do not|don't|without|refrain from)\s+(?:the\s+)?"
+             r"(?:us(?:e|ing)|rely(?:ing)? on|help|assistance)\b[^.\n]{0,40}\b(?:AI|ChatGPT|LLMs?)\b")
 PLACEHOLDER = "[ADD:"
 
 READ_FIELD = """e => ({
@@ -37,10 +38,14 @@ def form_url(url: str) -> str:
         return base + "/application"
     if host in ("jobs.lever.co", "jobs.eu.lever.co") and not base.endswith("/apply"):
         return base + "/apply"
+    teamtailor = host.endswith(".teamtailor.com") or host.startswith("careers.")
+    if teamtailor and re.search(r"/jobs/\d+-[^/]+$", base):
+        return base + "/applications/new"
     return url
 
 
 def tidy(label: str) -> str:
+    label = re.sub(r"\n\s*required\s*$", "", label, flags=re.I)  # a note some forms put under the label
     return re.sub(r"\s+", " ", re.sub(r"[*✱]|\((?:required|optional)\)", " ", label, flags=re.I)).strip()
 
 
@@ -90,6 +95,7 @@ def fill(page: Page, profile: dict, letter: Path | None = None, preview: bool = 
         for element in frame.locator("input, textarea, select").element_handles():
             info = element.evaluate(READ_FIELD)
             label, kind = tidy(info["label"]), info["type"]
+            info["required"] = info["required"] or bool(re.search(r"[*✱]|\n\s*required\s*$", info["label"], re.I))
             if info["done"] or kind in ("hidden", "submit", "button", "image", "reset", "password", "search"):
                 continue
             if kind == "file":
@@ -112,17 +118,19 @@ def fill(page: Page, profile: dict, letter: Path | None = None, preview: bool = 
             value = None
             if info["tag"] in ("input", "textarea") and kind not in ("checkbox", "radio") and info["role"] != "combobox":
                 value = answer_for(label, profile)
+                if info["tag"] == "textarea" and label.lower() == "cover letter" and usable_letter:
+                    value = usable_letter.read_text(encoding="utf-8")
             if value:
                 try:
                     if not preview:
                         element.fill(value)
-                    remember(result.filled, f"{label}: {value}")
+                    remember(result.filled, f"{label}: {value if len(value) < 100 else 'your drafted text'}")
                     continue
                 except BrowserError:
                     pass  # fall through and leave it to the person
             if kind in ("checkbox", "radio"):
                 remember(result.todo, tidy(info["group"]) or label)
-            elif info["required"] or info["role"] == "combobox" or info["tag"] == "select":
+            elif info["required"] or label.lower() == "cover letter" or info["role"] == "combobox" or info["tag"] == "select":
                 remember(result.todo, label)
     return result
 
