@@ -65,16 +65,35 @@ def log_output() -> None:
 
 
 def choose(store: Store, limit: int = 20) -> str | None:
-    """Let the person pick a job by number, best matches first."""
-    rows = [row for row in store.rows() if row["status"] in ("new", "drafted")][:limit]
-    for number, row in enumerate(rows, 1):
-        print(f"{number:>3}. {row['job'].title} | {row['job'].company} | {row['job'].location[:45]}")
-    answer = input("\nSTEP 1 of 3: Type the number of the job and press Enter: ").strip()
-    if not answer:
-        print("No job chosen, so nothing was opened.")
-    if answer.isdigit() and 1 <= int(answer) <= len(rows):
-        return rows[int(answer) - 1]["id"]
-    return answer or None
+    """Let the person pick a job by number: today's new jobs first, then the best of the rest."""
+    today = date.today().isoformat()
+    while True:
+        waiting = [row for row in store.rows() if row["status"] in ("new", "drafted")]
+        fresh = [row for row in waiting if row["first_seen"] == today]
+        older = [row for row in waiting if row["first_seen"] != today]
+        rows = fresh + older[:max(limit - len(fresh), 10)]
+        print(f"\nNEW TODAY ({len(fresh)})" if fresh else "\nNo new jobs today.")
+        for number, row in enumerate(rows, 1):
+            if number == len(fresh) + 1:
+                print("\nSTILL OPEN FROM EARLIER DAYS")
+            started = "  [letter started]" if row["status"] == "drafted" else ""
+            print(f"{number:>3}. {row['job'].title.strip()} | {row['job'].company} | {row['job'].location[:45]}{started}")
+        print("\nTo hide a job you do not want, type skip and its number, for example: skip 2")
+        answer = input("STEP 1 of 3: Type the number of the job and press Enter: ").strip()
+        if not answer:
+            print("No job chosen, so nothing was opened.")
+            return None
+        skip = re.fullmatch(r"skip\s+(\d+)", answer, re.I)
+        number = int(skip[1]) if skip else int(answer) if answer.isdigit() else None
+        if number is None and not answer.lower().startswith("skip"):
+            return answer  # a job ID
+        if number is None or not 1 <= number <= len(rows):
+            print(f"Please type a number from 1 to {len(rows)}.")
+        elif skip:
+            store.set_status(rows[number - 1]["id"], "skipped")
+            print(f"Hidden: {rows[number - 1]['job'].title.strip()}")
+        else:
+            return rows[number - 1]["id"]
 
 
 def apply_to(store: Store, profile: dict, job_id: str, preview: bool) -> None:

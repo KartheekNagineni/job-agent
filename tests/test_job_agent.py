@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 
 from job_agent import sources
+from job_agent.__main__ import choose
 from job_agent.match import Match, evaluate, has, languages_required, required_years
 from job_agent.output import cover_letter, write_draft, write_report
 from job_agent.sources import Job, clean, iso_date
@@ -92,6 +93,18 @@ def test_preferred_country_is_listed_first():
     store.save(abroad, Match(90))
     store.save(home, evaluate(home, PROFILE, TODAY))
     assert [r["id"] for r in store.rows()] == [home.id, abroad.id]
+
+
+def test_picker_shows_new_jobs_first_and_skips(monkeypatch, capsys):
+    store, old, new = Store(":memory:"), job("Pega Developer"), job()
+    store.save(old, Match(90))
+    store.save(new, Match(50))
+    store.db.execute("UPDATE jobs SET first_seen='2020-01-01' WHERE id=?", (old.id,))
+    answers = iter(["9", "skip 1", "1"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    assert choose(store) == old.id
+    assert store.get(new.id)["status"] == "skipped"
+    assert "NEW TODAY (1)" in capsys.readouterr().out
 
 
 def test_teamtailor_feed(monkeypatch):
