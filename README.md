@@ -52,6 +52,12 @@ powershell -ExecutionPolicy Bypass -File schedule_daily.ps1 -At 09:00
 This adds a Windows scheduled task called "Job Agent Daily Search". It opens the job list when there are new
 matches and writes `data/daily.log`. Run the script with `-Remove` to delete the task.
 
+### Job market report
+
+The daily search also writes [a summary of the tech job market](reports/README.md) with totals only. Set
+`publish_reports: true` in `profile.yaml` to commit and push it automatically. Publishing is limited to the
+`reports` folder and stops if any other commit is waiting to be pushed.
+
 ### What the form filler leaves to you
 
 Work permission, salary, dates, consent boxes, demographic questions, dropdown lists and CAPTCHAs are never

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import yaml
 
+from .market import publish, write_market_report
 from .match import evaluate
 from .output import write_draft, write_report
 from .sources import Job, fetch_all
@@ -27,7 +28,8 @@ def load(name: str) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
-def search(store: Store, profile: dict) -> int:
+def search(store: Store, profile: dict) -> tuple[int, list[Job], int, int]:
+    """Update the saved jobs. Returns the new matches, all ads, and how many sources failed and worked."""
     jobs, succeeded, errors = fetch_all(load("companies.yaml"))
     best, rejected = {}, Counter()
     for job in jobs:
@@ -44,16 +46,24 @@ def search(store: Store, profile: dict) -> int:
     print("Filtered out: " + ", ".join(f"{n} {why}" for why, n in rejected.most_common()))
     for error in errors:
         print(f"Could not check {error}", file=sys.stderr)
-    return new
+    return new, jobs, len(errors), len(succeeded)
 
 
 def daily(store: Store, profile: dict) -> None:
     """Unattended search: log the outcome and open the list only when something is new."""
     report = ROOT / "output" / "jobs.html"
-    new = search(store, profile)
+    new, jobs, failed, worked = search(store, profile)
     write_report(store.rows(), report)
     if new and hasattr(os, "startfile"):
         os.startfile(report)
+    if failed > worked / 10:
+        print("No market report: too many sources failed for the totals to be comparable.")
+        return
+    write_market_report(jobs, failed, ROOT / "reports")
+    if profile.get("publish_reports"):
+        print(publish(ROOT))
+    else:
+        print("Market report saved, not published (publish_reports is off).")
 
 
 def log_output() -> None:

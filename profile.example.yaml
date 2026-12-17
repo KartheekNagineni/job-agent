@@ -23,3 +23,4 @@ evidence:          # the only claims a cover letter may make
 answers:
   Years of professional experience: "1"
   Right to work in the job's country: "CHECK"
+publish_reports: false     # true = commit and push reports/ after each daily search
