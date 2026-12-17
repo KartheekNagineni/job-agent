@@ -60,10 +60,11 @@ def test_home_based_worldwide_is_remote():
     assert "remote" in check(location="Home based - Worldwide").reasons
 
 
-def test_language_requirement_lowers_score():
-    result = check(text="We use Python. Fluent German is required.")
-    assert "may require German" in result.warnings
-    assert result.score < check().score
+def test_jobs_needing_another_language_are_filtered():
+    french = "We use Python. Excellent communication skills and fluency in English and French is a must."
+    assert check(text=french) == "needs a language you do not speak"
+    assert check("Junior Software Engineer (German speaker)") == "needs a language you do not speak"
+    assert isinstance(evaluate(job(text=french), {**PROFILE, "languages": ["English", "French"]}, TODAY), Match)
 
 
 @pytest.mark.parametrize("text, years", [
@@ -82,6 +83,9 @@ def test_terms_match_whole_words():
 
 @pytest.mark.parametrize("text, languages", [
     ("Fluent Finnish and English", {"Finnish"}), ("Finnish language skills", {"Finnish"}),
+    ("Fluent in English or German", set()), ("Fluent German or French", {"German", "French"}),
+    ("Ideally fluent Finnish, on top of English", set()), ("Excellent English skills", set()),
+    ("The Finnish Security Service, if you start working for a customer", set()),
     ("Finnish skills are a plus", set()), ("We serve Finnish customers", set()),
 ])
 def test_languages_required(text, languages):

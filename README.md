@@ -7,7 +7,8 @@ application drafts. It never submits an application: a person reviews and sends 
 
 1. **Find**: reads public job-board APIs (Greenhouse, Lever, Ashby, Teamtailor, Arbeitnow) in parallel. One failing
    source does not stop the others.
-2. **Filter**: removes unrelated, senior, old, non-EU and non-English postings.
+2. **Filter**: removes unrelated, senior, old, non-EU and non-English postings, and jobs that
+   need a language not listed in the profile.
 3. **Rank**: scores the rest from 0 to 100 on role, skills, experience level, location and age. Every
    score comes with its reasons and warnings. Jobs in the preferred country are always listed first.
 4. **Prepare**: writes a cover letter draft and a checklist, using only facts listed in the profile.

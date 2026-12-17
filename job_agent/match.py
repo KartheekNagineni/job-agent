@@ -73,15 +73,18 @@ def required_years(text: str) -> int | None:
     return max(years) if years else None
 
 
-def languages_required(text: str) -> set[str]:
-    """Languages an ad seems to require, ignoring those it calls a plus."""
-    level = r"fluen\w+|native|proficien\w+|excellent|strong|business[- ]level|working|B2|C1|C2|language|speak\w*|skills|command"
-    optional = r"\b(plus|advantage|nice|bonus|asset|beneficial|benefit|not required|not necessary|no need)\b"
+def languages_required(text: str, spoken: frozenset[str] | set[str] = frozenset({"English"})) -> set[str]:
+    """Languages an ad requires beyond those spoken, ignoring any it calls a plus or offers as a choice."""
+    level = r"fluen\w+|native|proficien\w+|excellent|business[- ]level|working (?:knowledge|level)|B2|C1|C2|language|speak\w*|skills|command"
+    optional = r"\b(plus|advantage|nice|bonus|asset|beneficial|benefit|preferred|preferable|preferably|ideally|not required|not necessary|no need)\b"
     found = set()
     for sentence in re.split(r"[.\n;!]", text):
         if re.search(rf"\b({level})\b", sentence, re.I) and not re.search(optional, sentence, re.I):
-            found |= {name.capitalize() for name in re.findall(rf"\b({LANGUAGES})\b", sentence, re.I)}
-    return found
+            names = {name.capitalize() for name in re.findall(rf"\b({LANGUAGES}|English)\b", sentence, re.I)}
+            choice = re.search(rf"\b({LANGUAGES}|English) or (?:{LANGUAGES}|English)\b", sentence, re.I)
+            if not (choice and names & spoken):
+                found |= names
+    return found - spoken
 
 
 def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
@@ -115,6 +118,11 @@ def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
         return "outside EU"
     if len(re.findall(FOREIGN_WORDS, text, re.I)) > len(text.split()) * 0.06:
         return "ad not in English"
+
+    spoken = {name.capitalize() for name in profile["languages"]}
+    in_title = {name.capitalize() for name in re.findall(rf"\b({LANGUAGES})\b", title, re.I)}
+    if languages_required(text, spoken) | (in_title - spoken):
+        return "needs a language you do not speak"
 
     years = required_years(text)
     if years is not None and years > profile["years_experience"] + 1 and not entry:
@@ -162,16 +170,9 @@ def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
         result.score += 5 if age <= 7 else 3
         result.reasons.append(f"posted {age} days ago")
 
-    spoken = {name.lower() for name in profile["languages"]}
     if age is not None and age > profile["max_age_days"]:
         result.score -= 5
         result.warnings.append(f"posted {age} days ago, so check it is still open")
-    needed = languages_required(text)
-    needed |= {name.capitalize() for name in re.findall(rf"\b({LANGUAGES})\b", title, re.I)}
-    for language in sorted(needed):
-        if language.lower() not in spoken:
-            result.score -= 15
-            result.warnings.append(f"may require {language}")
     if re.search(r"currently enrolled|enrolled (?:student|at|in)", text, re.I):
         result.reasons.append("open to enrolled students")
     if has("freelance", title) or has("freelancer", title):
