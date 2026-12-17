@@ -154,6 +154,14 @@ def launch(playwright: Playwright, headless: bool = False):
     raise RuntimeError("No browser found. Install Edge or Chrome, or run: python -m playwright install chromium")
 
 
+def has_form(page: Page) -> bool:
+    """True when the page asks for an email address and a resume, so it is an application form."""
+    fields = [element.evaluate(READ_FIELD) for frame in form_frames(page)
+              for element in frame.locator("input").element_handles()]
+    email = any(re.search(r"e-?mail", f"{f['key']} {f['label']}", re.I) for f in fields)
+    return email and any(f["type"] == "file" for f in fields)
+
+
 def describe(result: Result, preview: bool) -> None:
     print("\nWould fill:" if preview else "\nFilled:")
     print("\n".join(f"  + {item}" for item in result.filled) or "  nothing on this page")
@@ -184,19 +192,22 @@ def assist(url: str, profile: dict, letter: Path | None, preview: bool = False) 
                 describe(fill(page, profile, letter, preview=True), True)
                 return False
             page.bring_to_front()
-            print("\nThe window is open. If you cannot see it, look for the Edge or Chrome icon on the taskbar.\n"
-                  "  1. Type fill here. This shares your details with the site, even before you submit.\n"
-                  "  2. Answer the remaining questions IN THE BROWSER WINDOW, not here.\n"
-                  "  3. Check everything and press Submit in the browser.\n"
-                  "  4. Come back and type submitted.\n"
-                  "Keep this black window open until you have finished.")
+            print("The window is open. If you cannot see it, look for the Edge or Chrome icon on the taskbar.")
+            opened, current = urlsplit(form_url(url)).hostname, urlsplit(page.url)
+            # The person agreed to share details with this job's site, so fill it only if we are still there.
+            if current.scheme == "https" and current.hostname == opened and has_form(page):
+                describe(fill(page, profile, letter, uploaded=uploaded), False)
+                print("\nNOW: in the browser, answer the remaining questions, check everything and press Submit.")
+            else:
+                print("\nThe form is not on this page. Click Apply in the browser until you see it, then type fill here.")
+            print("Keep this black window open until you have finished.")
             while True:
                 page.wait_for_timeout(200)  # notice tabs opened meanwhile
                 if not context.pages:
                     return input("The browser was closed. Did you submit the application? (yes/no) ").strip().lower() == "yes"
                 page = context.pages[-1]
                 site = urlsplit(page.url)
-                answer = input(f"\nCurrent site: {site.hostname}\nType fill, submitted or quit: ").strip().lower()
+                answer = input(f"\nCurrent site: {site.hostname}\nWhen you have sent it, type submitted (or fill to fill in this page, quit to stop): ").strip().lower()
                 if answer == "submitted":
                     return True
                 if answer == "quit":

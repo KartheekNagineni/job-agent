@@ -49,10 +49,18 @@ def search(store: Store, profile: dict) -> tuple[int, list[Job], int, int]:
     return new, jobs, len(errors), len(succeeded)
 
 
+def write_letters(store: Store, profile: dict) -> None:
+    """Prepare a cover letter for every job that is still waiting."""
+    for row in store.rows():
+        if row["status"] in ("new", "drafted"):
+            write_draft(row["job"], row["match"], profile, ROOT / "output" / "drafts")
+
+
 def daily(store: Store, profile: dict) -> None:
     """Unattended search: log the outcome and open the list only when something is new."""
     report = ROOT / "output" / "jobs.html"
     new, jobs, failed, worked = search(store, profile)
+    write_letters(store, profile)
     write_report(store.rows(), report)
     if new and hasattr(os, "startfile"):
         os.startfile(report)
@@ -86,8 +94,7 @@ def choose(store: Store, limit: int = 20) -> str | None:
         for number, row in enumerate(rows, 1):
             if number == len(fresh) + 1:
                 print("\nSTILL OPEN FROM EARLIER DAYS")
-            started = "  [letter started]" if row["status"] == "drafted" else ""
-            print(f"{number:>3}. {row['job'].title.strip()} | {row['job'].company} | {row['job'].location[:45]}{started}")
+            print(f"{number:>3}. {row['job'].title.strip()} | {row['job'].company} | {row['job'].location[:45]}")
         print("\nTo hide a job you do not want, type skip and its number, for example: skip 2")
         answer = input("STEP 1 of 3: Type the number of the job and press Enter: ").strip()
         if not answer:
@@ -107,7 +114,7 @@ def choose(store: Store, limit: int = 20) -> str | None:
 
 
 def apply_to(store: Store, profile: dict, job_id: str, preview: bool) -> None:
-    from .forms import PLACEHOLDER, BrowserError, assist  # only this command needs a browser
+    from .forms import BrowserError, assist  # only this command needs a browser
 
     row = store.get(job_id)
     contact = profile.get("contact") or {}
@@ -121,16 +128,14 @@ def apply_to(store: Store, profile: dict, job_id: str, preview: bool) -> None:
     if row["status"] not in ("new", "drafted") and not preview:
         sys.exit(f"This job is already marked {row['status']}.")
     letter = write_draft(row["job"], row["match"], profile, ROOT / "output" / "drafts") / "cover-letter.txt"
-    text = letter.read_text(encoding="utf-8")
-    if PLACEHOLDER in text and not preview:
-        print(f"\nSTEP 2 of 3: Why do you want to work at {row['job'].company}? This goes in your cover letter.")
-        reason = input("Type one or two sentences and press Enter (or just press Enter to leave the letter out): ").strip()
-        if reason:
-            text = re.sub(re.escape(PLACEHOLDER) + r"[^\]]*\]", lambda _: reason, text)
-            letter.write_text(text, encoding="utf-8")
-            print(f"Saved in {letter}")
-    if PLACEHOLDER in text:
-        print(f"The cover letter will not be attached until you replace the [ADD: ...] part in {letter}")
+    if not preview:
+        print(f"\nYOUR COVER LETTER FOR {row['job'].company.upper()}\n{'-' * 60}\n{letter.read_text(encoding='utf-8')}{'-' * 60}")
+        print(f"To change it, edit and save this file first: {letter}")
+        print("Next, the form opens and your name, email, phone, resume and letter are filled in. The company's\n"
+              "site may receive these before you submit. Nothing is submitted for you.")
+        if input("\nSTEP 2 of 3: Press Enter to continue, or type no to stop: ").strip().lower() in ("no", "n", "quit"):
+            print("Stopped. Nothing was opened or sent.")
+            return
     try:
         submitted = assist(row["job"].url, profile, letter, preview)
     except (BrowserError, RuntimeError) as error:
@@ -178,6 +183,7 @@ def main() -> None:
     try:
         if args.command == "search":
             search(store, profile)
+            write_letters(store, profile)
         elif args.command == "daily":
             daily(store, profile)
         elif args.command == "list":

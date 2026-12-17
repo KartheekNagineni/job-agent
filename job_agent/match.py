@@ -134,6 +134,8 @@ def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
     result.reasons.append(f"role: {role}")
 
     result.skills = [s for s in profile["skills"] if has(s, f"{title}\n{text}")]
+    if not has("Pega", f"{title}\n{text}"):  # elsewhere these words mean something else, e.g. satellites
+        result.skills = [s for s in result.skills if s not in ("Constellation", "Case Management")]
     result.gaps = [t for t in TECH if has(t, text) and not any(t.lower() == s.lower() for s in profile["skills"])]
     result.score += min(30, 4 * len(result.skills))
     for tech in result.gaps:

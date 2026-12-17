@@ -16,6 +16,9 @@ home_min_score: 35
 roles: {python: 30, software engineer: 25, backend: 22}     # title phrase: preference, max 30
 entry_roles: {software: 20, data: 16}       # accepted only in junior, graduate or intern titles
 skills: [Python, SQL, REST, Docker]
+introduction: I am a junior developer with one year of experience.
+motivations:       # why you want each kind of job: ai, data, integration, security, support, software
+  software: I want to grow as a software engineer in an experienced team.
 evidence:          # the only claims a cover letter may make
   - label: Example project
     skills: [Python, REST]

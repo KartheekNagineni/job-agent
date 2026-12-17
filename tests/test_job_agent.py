@@ -5,7 +5,7 @@ import pytest
 from job_agent import sources
 from job_agent.__main__ import choose
 from job_agent.match import Match, evaluate, has, languages_required, required_years
-from job_agent.output import cover_letter, write_draft, write_report
+from job_agent.output import cover_letter, job_kind, tidy_title, write_draft, write_report
 from job_agent.sources import Job, clean, iso_date
 from job_agent.store import Store
 
@@ -168,3 +168,27 @@ def test_report_escapes_untrusted_text(tmp_path):
     write_report([{"id": "1", "job": bad, "match": Match(1), "status": "new"}], tmp_path / "r.html")
     page = (tmp_path / "r.html").read_text(encoding="utf-8")
     assert "<script>" not in page and "javascript:" not in page
+
+
+def test_letter_is_complete_and_suits_the_role():
+    profile = {**PROFILE, "introduction": "I am a student.", "motivations": {"security": "I like security."},
+               "evidence": [*PROFILE["evidence"], {"label": "Lab", "skills": [], "for": ["security"], "text": "I tested a lab."}]}
+    letter = cover_letter(job("Security Engineer (m/w/d)"), Match(50, skills=["Python", "LLM", "API"]), profile)
+    assert "the Security Engineer position. I am a student." in letter and "I like security." in letter
+    assert letter.index("I tested a lab.") < letter.index("I built a Python API.")
+    assert "Python and large language models" in letter and "[" not in letter
+
+
+def test_old_placeholder_draft_is_replaced(tmp_path):
+    folder = write_draft(job(), check(), PROFILE, tmp_path)
+    (folder / "cover-letter.txt").write_text("Hello [ADD: reason]", encoding="utf-8")
+    write_draft(job(), check(), PROFILE, tmp_path)
+    assert "Dear Acme" in (folder / "cover-letter.txt").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("title, kind, shown", [
+    ("AI Developer (m/w/d)", "ai", "AI Developer"), ("Consultant Data Analyst - F/H", "data", "Consultant Data Analyst"),
+    ("Pega Developer", "integration", "Pega Developer"), ("Software Engineer (Python)", "software", "Software Engineer (Python)"),
+])
+def test_job_titles(title, kind, shown):
+    assert (job_kind(title), tidy_title(title)) == (kind, shown)

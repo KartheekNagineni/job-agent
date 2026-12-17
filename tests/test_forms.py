@@ -3,7 +3,7 @@ import re
 import pytest
 from playwright.sync_api import sync_playwright
 
-from job_agent.forms import OWN_WORDS, answer_for, fill, form_url, launch
+from job_agent.forms import OWN_WORDS, answer_for, fill, form_url, has_form, launch
 
 PROFILE = {
     "contact": {"first_name": "Test", "last_name": "Person", "email": "t@example.com", "phone": "+358 1"},
@@ -79,6 +79,13 @@ def test_filling_again_does_not_upload_again(setup):
     page.set_content(FORM)  # like a site that clears the field after an upload
     fill(page, profile, letter, uploaded=uploaded)
     assert files(page, "#resume") == files(page, "#cover_letter") == 0
+
+
+def test_only_application_forms_are_filled_automatically(setup):
+    page, _, _ = setup
+    assert has_form(page)
+    page.set_content("<label>Email<input type=email></label><button>Subscribe</button>")
+    assert not has_form(page)
 
 
 def test_preview_enters_nothing(setup):

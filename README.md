@@ -11,7 +11,8 @@ application drafts. It never submits an application: a person reviews and sends 
    need a language not listed in the profile.
 3. **Rank**: scores the rest from 0 to 100 on role, skills, experience level, location and age. Every
    score comes with its reasons and warnings. Jobs in the preferred country are always listed first.
-4. **Prepare**: writes a cover letter draft and a checklist, using only facts listed in the profile.
+4. **Prepare**: writes a cover letter for every match, chosen by the kind of role and using only facts and
+   motivations listed in the profile, plus a checklist.
 5. **Fill**: opens the application form in a visible browser, fills in routine fields and lists the rest.
    It contains no submit step.
 6. **Track**: stores jobs and application status in SQLite, merging duplicates and hiding closed jobs.
@@ -61,7 +62,7 @@ The daily search also writes [a summary of the tech job market](reports/README.m
 ### What the form filler leaves to you
 
 Work permission, salary, dates, consent boxes, demographic questions, dropdown lists and CAPTCHAs are never
-answered automatically. A cover letter is attached only once its placeholder has been replaced, and never when
+answered automatically. The cover letter is shown before the form opens, and is never attached when
 the page has rules about AI use or writing in your own words.
 
 ## Tests
