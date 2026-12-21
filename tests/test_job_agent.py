@@ -192,3 +192,13 @@ def test_old_placeholder_draft_is_replaced(tmp_path):
 ])
 def test_job_titles(title, kind, shown):
     assert (job_kind(title), tidy_title(title)) == (kind, shown)
+
+
+def test_daily_run_happens_once_a_day(tmp_path, monkeypatch):
+    from job_agent import __main__ as cli
+    monkeypatch.setattr(cli, "DONE", tmp_path / "last_daily.txt")
+    assert not cli.ran_today()
+    cli.DONE.write_text("2020-01-01", encoding="utf-8")
+    assert not cli.ran_today()
+    cli.DONE.write_text(date.today().isoformat(), encoding="utf-8")
+    assert cli.ran_today()

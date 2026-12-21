@@ -19,7 +19,10 @@ if (-not (Test-Path $python)) { throw "pythonw.exe was not found next to python.
 
 $action = New-ScheduledTaskAction -Execute $python -Argument "-m job_agent daily" -WorkingDirectory $Project
 $trigger = New-ScheduledTaskTrigger -Daily -At $At
+# Try again every hour until midnight: a run that has already finished today stops at once.
+$trigger.Repetition = (New-ScheduledTaskTrigger -Once -At $At -RepetitionInterval (New-TimeSpan -Hours 1) `
+    -RepetitionDuration (New-TimeSpan -Hours ([int](24 - ([datetime]$At).TimeOfDay.TotalHours)))).Repetition
 # StartWhenAvailable catches up if the computer was off at the set time
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
-Write-Output "Scheduled: $name, every day at $At, in $Project"
+Write-Output "Scheduled: $name, every day from $At (retried hourly until it succeeds), in $Project"

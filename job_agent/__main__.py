@@ -19,6 +19,7 @@ from .sources import Job, fetch_all
 from .store import STATUSES, Store
 
 ROOT = Path(__file__).resolve().parent.parent
+DONE = ROOT / "data" / "last_daily.txt"  # date of the last complete daily run
 
 
 def load(name: str) -> dict:
@@ -65,13 +66,20 @@ def daily(store: Store, profile: dict) -> None:
     if new and hasattr(os, "startfile"):
         os.startfile(report)
     if failed > worked / 10:
-        print("No market report: too many sources failed for the totals to be comparable.")
+        print("No market report: too many sources failed, perhaps no internet. Trying again within an hour.")
         return
     write_market_report(jobs, failed, ROOT / "reports")
     if profile.get("publish_reports"):
-        print(publish(ROOT))
+        result = publish(ROOT)
+        print(result)
     else:
         print("Market report saved, not published (publish_reports is off).")
+    if not profile.get("publish_reports") or not result.startswith("Not published"):
+        DONE.write_text(date.today().isoformat(), encoding="utf-8")
+
+
+def ran_today() -> bool:
+    return DONE.exists() and DONE.read_text(encoding="utf-8").strip() == date.today().isoformat()
 
 
 def log_output() -> None:
@@ -157,6 +165,8 @@ def show(rows: list[dict]) -> None:
 
 def main() -> None:
     if sys.argv[1:2] == ["daily"]:
+        if ran_today():  # the task repeats every hour in case the computer was asleep or offline
+            return
         log_output()
     else:
         sys.stdout.reconfigure(encoding="utf-8")

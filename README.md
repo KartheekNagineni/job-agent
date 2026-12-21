@@ -51,7 +51,8 @@ powershell -ExecutionPolicy Bypass -File schedule_daily.ps1 -At 09:00
 ```
 
 This adds a Windows scheduled task called "Job Agent Daily Search". It opens the job list when there are new
-matches and writes `data/daily.log`. Run the script with `-Remove` to delete the task.
+matches and writes `data/daily.log`. If the computer is asleep or offline, it tries again every hour until
+midnight; a day that has already finished is not searched again. Run the script with `-Remove` to delete the task.
 
 ### Job market report
 
