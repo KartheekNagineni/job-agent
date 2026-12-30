@@ -87,6 +87,12 @@ def languages_required(text: str, spoken: frozenset[str] | set[str] = frozenset(
     return found - spoken
 
 
+# Skills specific enough to show that a job is technical when its title does not say so.
+GENERAL_SKILLS = {"REST", "API", "Agile", "Scrum", "GitHub", "Case Management", "Constellation"}
+OWN_WORDS = (r"own words|AI[- ]generated|(?:do not|don't|without|refrain from)\s+(?:the\s+)?"
+             r"(?:us(?:e|ing)|rely(?:ing)? on|help|assistance)\b[^.\n]{0,40}\b(?:AI|ChatGPT|LLMs?)\b")
+
+
 def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
     """Return a Match, or a short reason why the job was filtered out."""
     today = today or date.today()
@@ -96,6 +102,11 @@ def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
     if entry:  # broader words are only safe when the title is clearly entry level
         accepted.update(profile.get("entry_roles") or {})
     roles = [(points, name) for name, points in accepted.items() if has(name, title)]
+    if not roles and entry and profile["home_country"] in eu_places(job.location):
+        # Local trainee titles are often vague ("Summer Trainee, Science"), so look at the ad itself.
+        found = [s for s in profile["skills"] if s not in GENERAL_SKILLS and has(s, text)]
+        if len(found) >= 2:
+            roles = [(16, "trainee using " + " and ".join(found[:2]))]
     if not roles:
         return "different role"
     pega = has("Pega", title)
@@ -183,5 +194,7 @@ def evaluate(job: Job, profile: dict, today: date | None = None) -> Match | str:
     if re.search(r"\bph\.?d\b", title, re.I):
         result.score -= 20
         result.warnings.append("aimed at PhD candidates")
+    if re.search(OWN_WORDS, text, re.I):
+        result.warnings.append("asks for your own words or no AI, so write this letter yourself")
     result.score = max(0, min(100, result.score))
     return result

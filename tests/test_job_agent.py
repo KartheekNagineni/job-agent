@@ -202,3 +202,12 @@ def test_daily_run_happens_once_a_day(tmp_path, monkeypatch):
     assert not cli.ran_today()
     cli.DONE.write_text(date.today().isoformat(), encoding="utf-8")
     assert cli.ran_today()
+
+
+def test_vague_trainee_title_is_judged_by_the_ad():
+    text = "Python and Java skills. Tell us in your own words why you want to join."
+    match = evaluate(job("Summer Trainee, Science", text=text), PROFILE, TODAY)
+    assert match.home and "trainee using Python and Java" in match.reasons[0]
+    assert any("own words" in warning for warning in match.warnings)
+    assert evaluate(job("Summer Trainee, Marketing", text="Use Python."), PROFILE, TODAY) == "different role"
+    assert evaluate(job("Summer Trainee, Science", "Berlin", text), PROFILE, TODAY) == "different role"

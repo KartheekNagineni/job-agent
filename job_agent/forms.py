@@ -9,9 +9,9 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import Frame, Page, Playwright
 
+from .match import OWN_WORDS
+
 FORM_HOSTS = ("greenhouse.io", "lever.co", "ashbyhq.com")  # forms other sites commonly embed
-OWN_WORDS = (r"own words|AI[- ]generated|(?:do not|don't|without|refrain from)\s+(?:the\s+)?"
-             r"(?:us(?:e|ing)|rely(?:ing)? on|help|assistance)\b[^.\n]{0,40}\b(?:AI|ChatGPT|LLMs?)\b")
 PLACEHOLDER = "[ADD:"
 
 READ_FIELD = """e => ({
