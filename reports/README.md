@@ -1,50 +1,51 @@
-# Tech job market report: 2026-12-29
+# Tech job market report: 2026-12-30
 
 *Generated automatically by [job-agent](../README.md) from public job ads.*
 
 | | Tech jobs | Entry-level tech jobs |
 |---|---:|---:|
-| Finland | 90 | 5 |
-| EU countries, including Finland | 605 | 46 |
+| Finland | 89 | 5 |
+| EU countries, including Finland | 622 | 50 |
 
 ## Skills in entry-level ads
 
 | Skill | Ads | Share |
 |---|---:|---:|
-| Python | 31 | 67% |
-| SQL | 16 | 35% |
-| PyTorch | 14 | 30% |
-| Java | 12 | 26% |
-| LangChain | 9 | 20% |
-| RAG | 9 | 20% |
-| C++ | 9 | 20% |
-| JavaScript | 8 | 17% |
-| Go | 7 | 15% |
-| Linux | 7 | 15% |
-| Kubernetes | 5 | 11% |
-| Azure | 5 | 11% |
+| Python | 33 | 66% |
+| SQL | 17 | 34% |
+| PyTorch | 13 | 26% |
+| Java | 12 | 24% |
+| LangChain | 10 | 20% |
+| RAG | 9 | 18% |
+| C++ | 9 | 18% |
+| JavaScript | 8 | 16% |
+| Go | 7 | 14% |
+| Linux | 6 | 12% |
+| Azure | 5 | 10% |
+| Scala | 5 | 10% |
 
 ## Skills in all tech ads
 
 | Skill | Ads | Share |
 |---|---:|---:|
-| Python | 280 | 46% |
-| AWS | 160 | 26% |
-| Kubernetes | 137 | 23% |
-| CI/CD | 135 | 22% |
-| Azure | 124 | 20% |
-| TypeScript | 119 | 20% |
-| Go | 116 | 19% |
-| SQL | 115 | 19% |
-| React | 107 | 18% |
-| Java | 97 | 16% |
-| GCP | 93 | 15% |
-| Terraform | 88 | 15% |
+| Python | 283 | 45% |
+| AWS | 159 | 26% |
+| CI/CD | 146 | 23% |
+| Kubernetes | 136 | 22% |
+| TypeScript | 127 | 20% |
+| Azure | 122 | 20% |
+| SQL | 117 | 19% |
+| React | 113 | 18% |
+| Go | 112 | 18% |
+| GCP | 99 | 16% |
+| Java | 95 | 15% |
+| Terraform | 88 | 14% |
 
 ## Last 14 reports
 
 | Date | Finland | Finland, entry level | EU | EU, entry level |
 |---|---:|---:|---:|---:|
+| 2026-12-30 | 89 | 5 | 622 | 50 |
 | 2026-12-29 | 90 | 5 | 605 | 46 |
 | 2026-12-28 | 90 | 5 | 593 | 45 |
 | 2026-12-27 | 91 | 5 | 611 | 50 |
@@ -64,4 +65,4 @@
 - Adding employers changes the totals, so small changes are not always real trends.
 - A job counts as entry level when its title says so, for example junior, graduate, trainee or intern.
 - Skills are found by keyword, so an ad may mention a skill without requiring it.
-- 11,706 ads were checked. Sources that failed today: 0.
+- 11,629 ads were checked. Sources that failed today: 0.
