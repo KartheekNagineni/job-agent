@@ -1,50 +1,51 @@
-# Tech job market report: 2026-12-31
+# Tech job market report: 2027-01-01
 
 *Generated automatically by [job-agent](../README.md) from public job ads.*
 
 | | Tech jobs | Entry-level tech jobs |
 |---|---:|---:|
-| Finland | 90 | 6 |
-| EU countries, including Finland | 613 | 46 |
+| Finland | 88 | 6 |
+| EU countries, including Finland | 619 | 45 |
 
 ## Skills in entry-level ads
 
 | Skill | Ads | Share |
 |---|---:|---:|
-| Python | 26 | 57% |
-| Java | 15 | 33% |
-| SQL | 11 | 24% |
+| Python | 26 | 58% |
+| Java | 16 | 36% |
+| SQL | 10 | 22% |
 | JavaScript | 10 | 22% |
 | C++ | 9 | 20% |
-| PyTorch | 8 | 17% |
-| Go | 8 | 17% |
-| Linux | 7 | 15% |
+| PyTorch | 8 | 18% |
+| Go | 8 | 18% |
+| Linux | 7 | 16% |
 | Kubernetes | 6 | 13% |
 | Scala | 6 | 13% |
-| Docker | 6 | 13% |
+| TypeScript | 6 | 13% |
 | LangChain | 5 | 11% |
 
 ## Skills in all tech ads
 
 | Skill | Ads | Share |
 |---|---:|---:|
-| Python | 291 | 47% |
-| AWS | 168 | 27% |
-| CI/CD | 143 | 23% |
-| Kubernetes | 137 | 22% |
+| Python | 293 | 47% |
+| AWS | 166 | 27% |
+| CI/CD | 141 | 23% |
+| Kubernetes | 136 | 22% |
+| Go | 123 | 20% |
 | TypeScript | 121 | 20% |
-| Go | 120 | 20% |
-| Azure | 116 | 19% |
-| SQL | 110 | 18% |
-| React | 107 | 17% |
-| GCP | 104 | 17% |
-| Terraform | 96 | 16% |
-| Java | 94 | 15% |
+| Azure | 118 | 19% |
+| React | 109 | 18% |
+| SQL | 107 | 17% |
+| GCP | 106 | 17% |
+| Java | 97 | 16% |
+| Terraform | 95 | 15% |
 
 ## Last 14 reports
 
 | Date | Finland | Finland, entry level | EU | EU, entry level |
 |---|---:|---:|---:|---:|
+| 2027-01-01 | 88 | 6 | 619 | 45 |
 | 2026-12-31 | 90 | 6 | 613 | 46 |
 | 2026-12-30 | 89 | 5 | 622 | 50 |
 | 2026-12-29 | 90 | 5 | 605 | 46 |
@@ -58,7 +59,6 @@
 | 2026-12-21 | 88 | 2 | 637 | 45 |
 | 2026-12-20 | 91 | 2 | 584 | 49 |
 | 2026-12-18 | 93 | 2 | 619 | 38 |
-| 2026-12-17 | 88 | 2 | 631 | 43 |
 
 ## How to read this
 
@@ -66,4 +66,4 @@
 - Adding employers changes the totals, so small changes are not always real trends.
 - A job counts as entry level when its title says so, for example junior, graduate, trainee or intern.
 - Skills are found by keyword, so an ad may mention a skill without requiring it.
-- 11,592 ads were checked. Sources that failed today: 0.
+- 11,577 ads were checked. Sources that failed today: 0.
